@@ -58,11 +58,11 @@
 
                     overlay.show();
 
-                    aesEncrypt(JSON.stringify({
+                    aesRenew().then(() => aesEncrypt(JSON.stringify({
                         username: $("input[name=username]").val(),
                         password: $("input[name=password]").val(),
                         timestamp: Date.now()
-                    })).then((encrypted) => {
+                    }))).then((encrypted) => {
                         data.DATA = encrypted;
 
                         return rsaEncrypt(localStorage.getItem("MATRIX_AES"));
