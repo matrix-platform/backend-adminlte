@@ -74,7 +74,7 @@
             </nav>
             <aside class="elevation-4 main-sidebar sidebar-dark-primary">
                 <a class="brand-link text-center" href="." style="background:transparent;position:absolute;">
-                    {{ include(template_from_string(i18n('backend.logo', ''))) ?: label('backend.title') }}
+                    {{ include(template_from_string(i18n('backend.logo', '')), sandboxed = true) ?: label('backend.title') }}
                 </a>
                 <div class="sidebar">
                     <nav class="mt-2">
