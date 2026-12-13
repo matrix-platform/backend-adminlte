@@ -3,16 +3,32 @@
 
 (function () {
 
-    $(document).ajaxSend(function (ignore, request) {
-        let token = Array.from(crypto.getRandomValues(new Uint8Array(24)), (value) => value.toString(16).padStart(2, "0")).join("");
+    const read = function () {
+        const match = document.cookie.match(/(?:^|;\s*)matrix-token=([0-9a-f]{48})(?:;|$)/);
 
-        if (location.protocol === "https:") {
-            document.cookie = `matrix-token=${token}; path=/; samesite=strict; secure`;
-        } else {
-            document.cookie = `matrix-token=${token}; path=/`;
+        return match ? match[1] : null;
+    };
+
+    const token = function () {
+        let value = read();
+
+        if (!value) {
+            value = Array.from(crypto.getRandomValues(new Uint8Array(24)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+            if (location.protocol === "https:") {
+                document.cookie = `matrix-token=${value}; path=/; samesite=strict; secure`;
+            } else {
+                document.cookie = `matrix-token=${value}; path=/`;
+            }
         }
 
-        request.setRequestHeader("matrix-token", token);
+        return value;
+    };
+
+    token();
+
+    $(document).ajaxSend(function (ignore, request) {
+        request.setRequestHeader("matrix-token", token());
     });
 
 }());
