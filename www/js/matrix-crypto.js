@@ -6,7 +6,15 @@
     let aes = null;
     let rsa = null;
 
-    const toBase64 = (bytes) => btoa(String.fromCharCode(...bytes));
+    const toBase64 = (bytes) => {
+        let text = "";
+
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+            text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+
+        return btoa(text);
+    };
 
     const toUint8Array = (text) => new Uint8Array(atob(text).split("").map((value) => value.charCodeAt(0)));
 

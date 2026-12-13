@@ -134,11 +134,14 @@ describe('matrix-crypto.js', () => {
         }
     });
 
-    test('aesEncrypt handles payloads larger than ~125 KB', { todo: 'known bug: toBase64 spreads every byte into String.fromCharCode and overflows the call stack' }, async () => {
+    test('aesEncrypt handles payloads larger than ~125 KB', async () => {
         const { window } = load();
-        const text = 'x'.repeat(300000);
 
-        assert.equal(await window.aesDecrypt(await window.aesEncrypt(text)), text);
+        for (const length of [0x8000 - 28, 0x8000 - 27, 0x10000 - 28, 300000, 2000000]) {
+            const text = 'x'.repeat(length);
+
+            assert.equal(await window.aesDecrypt(await window.aesEncrypt(text)), text);
+        }
     });
 
     test('concurrent first calls without a stored key all use the key that ends up in localStorage', { todo: 'known race: init() is not memoised, each pending call generates its own key' }, async () => {
