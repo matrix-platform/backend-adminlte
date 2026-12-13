@@ -144,14 +144,79 @@ describe('matrix-crypto.js', () => {
         }
     });
 
-    test('concurrent first calls without a stored key all use the key that ends up in localStorage', { todo: 'known race: init() is not memoised, each pending call generates its own key' }, async () => {
-        const { window, localStorage } = load();
-        const outputs = await Promise.all([window.aesEncrypt('a'), window.aesEncrypt('b'), window.aesEncrypt('c')]);
+    for (const [label, initial] of [['no stored key', undefined], ['a garbage entry', 'not json']]) {
+        test(`concurrent first calls with ${label} all use the single key that ends up in localStorage`, async () => {
+            const { window, localStorage } = load(initial);
+            const writes = [];
+            const setItem = localStorage.setItem;
+
+            localStorage.setItem = (name, value) => {
+                writes.push(value);
+                setItem(name, value);
+            };
+
+            const outputs = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((text) => window.aesEncrypt(text)));
+            const { key } = stored(localStorage);
+
+            assert.equal(writes.length, 1);
+
+            for (const [index, output] of outputs.entries()) {
+                assert.equal(await decryptWith(key, output), 'abcde'[index]);
+            }
+        });
+    }
+
+    test('a key renewed by another tab (re-login) is used by the next call', async () => {
+        const first = randomKey();
+        const { window, localStorage } = load(JSON.stringify({ key: first }));
+
+        assert.equal(await decryptWith(first, await window.aesEncrypt('before')), 'before');
+
+        const second = randomKey();
+
+        localStorage.setItem('MATRIX_AES', JSON.stringify({ key: second }));
+
+        const after = await window.aesEncrypt('after');
+
+        assert.equal(await decryptWith(second, after), 'after');
+        await assert.rejects(decryptWith(first, after));
+        assert.equal(await window.aesDecrypt(await encryptWith(second, 'from server')), 'from server');
+    });
+
+    test('a key removed by another tab is regenerated instead of reusing the old one', async () => {
+        const first = randomKey();
+        const { window, localStorage } = load(JSON.stringify({ key: first }));
+
+        await window.aesEncrypt('before');
+        localStorage.removeItem('MATRIX_AES');
+
+        const output = await window.aesEncrypt('after');
         const { key } = stored(localStorage);
 
-        for (const output of outputs) {
-            await decryptWith(key, output);
+        assert.notEqual(key, first);
+        assert.equal(await decryptWith(key, output), 'after');
+    });
+
+    test('the stored key is imported once while it stays the same', async () => {
+        const key = randomKey();
+        const { window } = load(JSON.stringify({ key }));
+        let imports = 0;
+        const importKey = window.crypto.subtle.importKey.bind(window.crypto.subtle);
+
+        window.crypto = {
+            getRandomValues: (array) => globalThis.crypto.getRandomValues(array),
+            subtle: new Proxy(globalThis.crypto.subtle, {
+                get: (target, name) => (name === 'importKey'
+                    ? (...args) => { imports += 1; return importKey(...args); }
+                    : target[name].bind(target)),
+            }),
+        };
+
+        for (let i = 0; i < 5; i++) {
+            assert.equal(await decryptWith(key, await window.aesEncrypt(`n${i}`)), `n${i}`);
         }
+
+        assert.equal(imports, 1);
     });
 
     test('aesDecrypt reads data produced by an independent AES-GCM implementation with the stored key', async () => {

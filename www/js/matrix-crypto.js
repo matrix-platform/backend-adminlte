@@ -20,41 +20,46 @@
 
     const generate = async function () {
         const key = await crypto.subtle.generateKey({length: 256, name: "AES-GCM"}, true, ["encrypt", "decrypt"]);
-
-        localStorage.setItem("MATRIX_AES", JSON.stringify({
+        const source = JSON.stringify({
             key: toBase64(new Uint8Array(await crypto.subtle.exportKey("raw", key)))
-        }));
+        });
+
+        localStorage.setItem("MATRIX_AES", source);
+
+        aes = {key: Promise.resolve(key), source};
 
         return key;
     };
 
-    const init = async function () {
-        if (aes) {
-            return;
-        }
-
+    const open = async function (source) {
         try {
-            const source = JSON.parse(localStorage.getItem("MATRIX_AES"));
-
-            aes = await crypto.subtle.importKey("raw", toUint8Array(source.key).buffer, {name: "AES-GCM"}, true, ["encrypt", "decrypt"]);
+            return await crypto.subtle.importKey("raw", toUint8Array(JSON.parse(source).key).buffer, {name: "AES-GCM"}, true, ["encrypt", "decrypt"]);
         } catch (ignore) {
-            aes = await generate();
+            return generate();
         }
+    };
+
+    const current = function () {
+        const source = localStorage.getItem("MATRIX_AES");
+
+        if (!aes || aes.source !== source) {
+            aes = {key: open(source), source};
+        }
+
+        return aes.key;
     };
 
     window.aesDecrypt = async function (data) {
-        await init();
-
+        const key = await current();
         const bytes = toUint8Array(data);
 
-        return new TextDecoder().decode(await crypto.subtle.decrypt({iv: bytes.slice(0, 12), name: "AES-GCM"}, aes, bytes.slice(12)));
+        return new TextDecoder().decode(await crypto.subtle.decrypt({iv: bytes.slice(0, 12), name: "AES-GCM"}, key, bytes.slice(12)));
     };
 
     window.aesEncrypt = async function (data) {
-        await init();
-
+        const key = await current();
         const iv = crypto.getRandomValues(new Uint8Array(12));
-        const encrypted = new Uint8Array(await crypto.subtle.encrypt({iv, name: "AES-GCM"}, aes, new TextEncoder().encode(data)));
+        const encrypted = new Uint8Array(await crypto.subtle.encrypt({iv, name: "AES-GCM"}, key, new TextEncoder().encode(data)));
         const bytes = new Uint8Array(iv.length + encrypted.length);
 
         bytes.set(iv);
@@ -64,7 +69,7 @@
     };
 
     window.aesRenew = async function () {
-        aes = await generate();
+        await generate();
     };
 
     window.rsaEncrypt = async function (data) {
