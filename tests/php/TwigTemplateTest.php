@@ -37,7 +37,7 @@ class TwigTemplateTest extends TestCase {
 
         $twig->addExtension(new StringExtension());
         $twig->addExtension(new StringLoaderExtension());
-        $twig->addExtension(twig_sandbox($sandboxed));
+        twig_sandbox($twig, $sandboxed);
 
         $twig->registerUndefinedFilterCallback(fn ($name) => load_resource("include/twig/filter/{$name}.php") ?: false);
         $twig->registerUndefinedFunctionCallback(fn ($name) => load_resource("include/twig/function/{$name}.php") ?: false);
