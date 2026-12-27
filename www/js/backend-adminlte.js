@@ -14,12 +14,11 @@
         }
 
         $.each(files, function (ignore, file) {
-            if (file.size > settings.maxFileSize) {
-                toastr.error(render(i18n.fileSize, {max: settings.maxFileSize, name: file.name, size: file.size}));
+            if (oversized(file)) {
                 return;
             }
 
-            let filename = file.name.replace(/"/g, "&quot;");
+            let filename = _.escape(file.name);
             let url = URL.createObjectURL(file);
 
             resources[url] = {file, url};
@@ -45,7 +44,7 @@
                 picker.before([
                     `<div class="attachment-wrapper file-wrapper list-group-item new-attachment">`,
                     `<a download="${filename}" href="${url}">`,
-                    filename.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+                    filename,
                     `</a>`,
                     `<div class="btn-group">`,
                     `<button class="btn btn-default btn-flat border-0" disabled><i class="fas fa-info"></i></button>`,
@@ -132,6 +131,16 @@
         }
     };
 
+    let decode = function (text) {
+        text = text.replace(/\+/g, " ");
+
+        try {
+            return decodeURIComponent(text);
+        } catch (ignore) {
+            return text;
+        }
+    };
+
     let createMap = function (container, center) {
         if (!center) {
             center = new google.maps.LatLng(settings.latitude, settings.longitude);
@@ -158,23 +167,25 @@
         });
 
         target.find("div.attachment-container, div.options-checked").each(function (ignore, element) {
-            Sortable.get(element).destroy();
+            release(Sortable.get(element), "destroy");
         });
 
         target.find("div[data-format=color]").each(function (ignore, element) {
-            $(element).data("colorpicker").destroy();
+            release($(element).data("colorpicker"), "destroy");
         });
 
-        target.find("div[data-format=tag]").each(function (ignore, element) {
-            $(element).data("tagify").destroy();
+        target.find("textarea[data-format=tag]").each(function (ignore, element) {
+            release($(element).data("tagify"), "destroy");
         });
 
         target.find("div[data-format=time]").each(function (ignore, element) {
-            $(element).datetimepicker("destroy");
+            if ($(element).data("datetimepicker")) {
+                $(element).datetimepicker("destroy");
+            }
         });
 
         target.find("input[data-format=date],input[data-format=datetime]").each(function (ignore, element) {
-            $(element).data("daterangepicker").remove();
+            release($(element).data("daterangepicker"), "remove");
         });
 
         target.find("input[data-object-url]").each(function (ignore, element) {
@@ -184,7 +195,7 @@
         });
 
         if ($.fn.select2) {
-            target.find("select.select2bs4").select2("destroy");
+            target.find("select.select2bs4.select2-hidden-accessible").select2("destroy");
         }
 
         if ($.fn.summernote) {
@@ -309,6 +320,16 @@
         };
     }());
 
+    let oversized = function (file) {
+        if (file.size <= settings.maxFileSize) {
+            return false;
+        }
+
+        toastr.error(render(i18n.fileSize, {max: settings.maxFileSize, name: _.escape(file.name), size: file.size}));
+
+        return true;
+    };
+
     let parse = function (href) {
         let parameters = {};
         let url;
@@ -320,7 +341,7 @@
                 if (index < 0) {
                     parameters[text] = "";
                 } else {
-                    parameters[text.substring(0, index)] = decodeURIComponent(text.substring(index + 1));
+                    parameters[text.substring(0, index)] = decode(text.substring(index + 1));
                 }
             } else {
                 url = text;
@@ -518,6 +539,12 @@
         perform(state.path, parameters || {});
     };
 
+    let release = function (instance, method) {
+        if (instance) {
+            instance[method]();
+        }
+    };
+
     let render = function (template, data) {
         if (!compiled[template]) {
             compiled[template] = _.template(template);
@@ -622,6 +649,10 @@
     }, $("script:last").data());
 
     let sortableAttachment = function (ignore, element) {
+        if (!$(element).children(".attachment-picker:enabled").length) {
+            return;
+        }
+
         Sortable.create(element, {
             animation: 200,
             filter: "button",
@@ -708,7 +739,9 @@
     window.initForm = function (form) {
         form.find("div.attachment-container").each(sortableAttachment);
 
-        form.find("div.google-map").each(initMap);
+        if (window.google) {
+            form.find("div.google-map").each(initMap);
+        }
 
         form.find("div.options-unchecked").each(sortableOptions);
 
@@ -717,17 +750,37 @@
             let input = target.find("input");
             let output = target.find(".input-group-text");
 
-            target.colorpicker().on("colorpickerChange", function (event) {
-                let color = "";
+            let untouched = false;
+            let value = input.val();
 
-                if (event.color) {
-                    color = event.color.toString();
+            // 沒有修改就不讓 colorpicker 處理，否則不認得的值會被換成黑色
+            input.on("keyup change", function (event) {
+                untouched = untouched && input.val() === value;
+
+                if (untouched) {
+                    event.stopImmediatePropagation();
                 }
-
-                output.css("background-color", color);
             });
 
-            output.css("background-color", input.val());
+            // colorpicker 會把 data-format 當成色彩格式，初始化時也會改寫原值
+            let handler = target.data("format", null).colorpicker().data("colorpicker").colorHandler;
+
+            handler.getColorString = function () {
+                if (!handler.hasColor()) {
+                    return "";
+                }
+
+                return handler.color.string(handler.color.hasTransparency() ? "rgb" : "hex");
+            };
+
+            input.val(value);
+            untouched = true;
+
+            target.on("colorpickerChange", function () {
+                output.css("background-color", handler.getColorString());
+            });
+
+            output.css("background-color", value.replace(/^(?=([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$)/i, "#"));
         });
 
         form.find("div[data-format=time]").each(function (ignore, element) {
@@ -776,7 +829,7 @@
                 originalInputValueFormat(tags) {
                     return tags.map((item) => item.value);
                 },
-                whitelist: input.data("options").split(",")
+                whitelist: input.attr("data-options").split(",")
             });
         });
 
@@ -837,8 +890,7 @@
                             let data = new FormData();
 
                             $.each(files, function (ignore, file) {
-                                if (file.size > settings.maxFileSize) {
-                                    toastr.error(render(i18n.fileSize, {max: settings.maxFileSize, name: file.name, size: file.size}));
+                                if (oversized(file)) {
                                     return;
                                 }
 
@@ -864,7 +916,7 @@
 
                 editor.ckeditor({
                     allowedContent: true,
-                    baseHref: document.baseURI.match(/^(.*\/)(\w+\/)$/)[1],
+                    baseHref: new URL("..", document.baseURI).href,
                     bodyClass: editor.data("editorClass") || "ckeditor-body",
                     clipboard_handleImages: false,
                     contentsCss: "css/ckeditor.css",
@@ -1050,9 +1102,10 @@
             input.on("change", function () {
                 let file = input[0].files && input[0].files[0];
 
+                input.val("");
+
                 if (file) {
-                    if (file.size > settings.maxFileSize) {
-                        toastr.error(render(i18n.fileSize, {max: settings.maxFileSize, name: file.name, size: file.size}));
+                    if (oversized(file)) {
                         return;
                     }
 
@@ -1061,8 +1114,6 @@
                     form.append("file", file);
 
                     perform(input.data("ajax"), {}, {form});
-
-                    input.val("");
                 }
             });
 

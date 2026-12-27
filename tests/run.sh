@@ -19,6 +19,21 @@ run_js() {
     node --test tests/js/*.test.mjs
 }
 
+run_browser() {
+    local files=()
+
+    for file in tests/browser/*"${1:-}"*.test.mjs; do
+        [ -f "$file" ] && files+=("$file")
+    done
+
+    if [ ${#files[@]} -eq 0 ]; then
+        echo "No browser test matches '${1:-}'" >&2
+        exit 2
+    fi
+
+    node --test --test-concurrency=4 "${files[@]}"
+}
+
 run_php() {
     local phpunit="$MATRIX_CORE/tests/tools/vendor/bin/phpunit"
 
@@ -33,7 +48,8 @@ run_php() {
 
 case $suite in
     js) run_js ;;
+    browser) run_browser "$@" ;;
     php) run_php "$@" ;;
-    all) run_js && run_php "$@" ;;
-    *) echo "usage: $0 [js|php|all] [phpunit args]" >&2; exit 2 ;;
+    all) run_js && run_php "$@" && run_browser ;;
+    *) echo "usage: $0 [js|browser [file]|php [phpunit args]|all [phpunit args]]" >&2; exit 2 ;;
 esac

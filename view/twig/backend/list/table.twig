@@ -39,6 +39,8 @@
     </thead>
     <tbody>
         {% set num, total = (page - 1) * size, {} %}
+        {# picker 的 path 來自瀏覽器：在沙箱內執行，且只提供清單上完整顯示的欄位 #}
+        {% set visible = styles|filter(style => style.type not in ['checkbox-tree', 'hidden', 'html', 'password', 'textarea'])|map(style => style.name) %}
         {% for data in list %}
             {% set suffix = "@#{data.id}" %}
             <tr>
@@ -57,7 +59,12 @@
                             {% set button = cfg("backend.button-#{type}") %}
                             {% set icon = cfg("backend.icon-#{type}") %}
                             {% set title = i18n(action.i18n ?: "backend.#{type}") %}
-                            {% set href = include(template_from_string(action.path), data, false) %}
+                            {% if action.picker %}
+                                {% set picker = "{% autoescape false %}#{action.path}{% endautoescape %}" %}
+                                {% set href = include(template_from_string(picker), data|filter((value, name) => name in visible)|merge({id: data.id}), false, sandboxed = true) ~ '' %}
+                            {% else %}
+                                {% set href = include(template_from_string("{% autoescape false %}#{action.path}{% endautoescape %}"), data, false) ~ '' %}
+                            {% endif %}
                             {% if action.link %}
                                 <a class="btn btn-flat {{ button }}" data-ajax href="{{ build(href, backward) }}" title="{{ title }}">
                                     <i class="{{ icon }}"></i>

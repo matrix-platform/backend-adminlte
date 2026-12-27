@@ -1,6 +1,6 @@
 <div class="d-flex flex-wrap">
     {% set paths = data[name] ? data[name]|split(',') : [] %}
-    {% if paths and not multiple %}
+    {% if paths and not column.multiple %}
         {% set paths = paths[0:1] %}
     {% endif %}
     {% for path in paths %}

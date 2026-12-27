@@ -18,6 +18,10 @@
     let restore = function (ignore, element) {
         let node = $(element);
 
+        if (!node.hasClass("editable-label")) {
+            return;
+        }
+
         if (!node.data("length")) {
             node.empty();
         }

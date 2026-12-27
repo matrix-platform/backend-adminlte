@@ -75,7 +75,7 @@
                             url: "{{ constant('APP_ROOT') }}{{ cfg('backend.folder') ?: 'backend' }}/user/login"
                         }).done(function (response) {
                             if (response.success) {
-                                location.replace("{{ result.path }}");
+                                location.replace({{ result.path|default('')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_INVALID_UTF8_SUBSTITUTE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }});
                             } else {
                                 toastr.error(response.message || response.error);
                                 overlay.hide();
@@ -84,6 +84,9 @@
                             toastr.error(response.statusText);
                             overlay.hide();
                         });
+                    }).catch((error) => {
+                        toastr.error(error.message || error.name);
+                        overlay.hide();
                     });
                 }
 

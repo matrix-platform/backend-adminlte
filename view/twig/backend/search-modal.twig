@@ -41,9 +41,9 @@
 
     modal.find("form").submit(function () {
         let form = "#_{{ formId }}";
-        let options = {parameters: {"form-id": form, "next-path": "{{ form['next-path'] }}"}};
+        let options = {parameters: {"form-id": form, "next-path": {{ form['next-path']|default('')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_INVALID_UTF8_SUBSTITUTE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}}};
 
-        perform("{{ form.path }}", form, options);
+        perform({{ form.path|default('')|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_INVALID_UTF8_SUBSTITUTE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}, form, options);
 
         return false;
     });

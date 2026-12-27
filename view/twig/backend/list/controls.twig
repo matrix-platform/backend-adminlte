@@ -1,7 +1,7 @@
 {% set style = sublist ? 'btn-default' : 'btn-app' %}
 {% for type, item in controls %}
     {% with item %}
-        {% set path = include(template_from_string(path), form, false) %}
+        {% set path = include(template_from_string("{% autoescape false %}#{path}{% endautoescape %}"), form, false) ~ '' %}
         {% if least is not null %}
             <button class="btn {{ style }} btn-flat m-1" data-ajax="{{ build(path, parameters) }}" data-least="{{ least }}"{{ least ? ' disabled' }}>
                 <i class="{{ cfg("backend.icon-#{type}") }}"></i>
@@ -16,7 +16,7 @@
                 </button>
             </span>
         {% else %}
-            {% set href = build(path, parameters ? parameters|merge(backward) : backward) %}
+            {% set href = build(path, (parameters ?: {})|merge(backward ?: {})) %}
             {% if link %}
                 <a class="btn {{ style }} btn-flat m-1" data-ajax href="{{ href }}">
                     <i class="{{ cfg("backend.icon-#{type}") }}"></i>

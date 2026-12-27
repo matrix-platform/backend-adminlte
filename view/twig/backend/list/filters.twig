@@ -9,7 +9,7 @@
                     <div class="flex-grow-1 ml-1">
                         <div class="row">
                             {% if style.search == 'between' %}
-                                {% set classes = (style.type == 'timestame') ? 'col-12 col-sm-6' : 'col' %}
+                                {% set classes = (style.type == 'timestamp') ? 'col-12 col-sm-6' : 'col' %}
                                 <div class="{{ classes }} mb-2 pl-0">
                                     {% include 'backend/component.twig' with {data, style} only %}
                                 </div>

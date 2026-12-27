@@ -5,7 +5,7 @@
             {% set id = "#{prefix}-#{key}" %}
             <input id="{{ id }}" name="{{ name }}{{ suffix }}" type="radio" value="{{ key }}"
 
-                {%- if key == value %} checked{% endif -%}
+                {%- if key ~ '' == value %} checked{% endif -%}
 
                 {%- if disabled %} disabled{% endif -%}
 

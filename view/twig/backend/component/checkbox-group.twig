@@ -3,7 +3,7 @@
     {% for key, item in column.options %}
         {% set inputId = "#{name}#{suffix}-#{key}" %}
         <span class="d-block d-sm-inline icheck-default">
-            <input{% if key in values %} checked{% endif %} id="{{ inputId }}" name="{{ name }}{{ suffix }}" type="checkbox" value="{{ key }}">
+            <input{% if key in values %} checked{% endif %}{% if disabled %} disabled{% endif %} id="{{ inputId }}" name="{{ name }}{{ suffix }}" type="checkbox" value="{{ key }}">
             <label class="mr-3 my-1" for="{{ inputId }}">{{ item.title }}</label>
         </span>
     {% endfor %}

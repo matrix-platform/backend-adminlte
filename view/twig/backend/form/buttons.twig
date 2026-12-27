@@ -5,7 +5,7 @@
             {{ label(button.i18n ?: "backend.#{type}") }}
         </button>
     {% else %}
-        {% set path = include(template_from_string(button.path), data, false) %}
+        {% set path = include(template_from_string("{% autoescape false %}#{button.path}{% endautoescape %}"), data, false) ~ '' %}
         <button class="btn btn-flat {{ class }}" data-ajax="{{ path }}" data-form="#_{{ formId }}">
             {{ label(button.i18n ?: "backend.#{type}") }}
         </button>

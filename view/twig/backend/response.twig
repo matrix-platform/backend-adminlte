@@ -1,13 +1,15 @@
 {% set ignore = controller.response.xml(true) %}
+{# CDATA 內不能有 ]]> 與 XML 不允許的控制字元 #}
+{% set unsafe = (0..31)|filter(code => code not in [9, 10, 13])|reduce((carry, code) => carry|merge({('%c'|format(code)): ''}), {']]>': ']]]]><![CDATA[>'}) %}
 <?xml version="1.0" encoding="UTF-8"?>
 <response>
 
     <target>{% block target %}{% endblock %}</target>
 
-    <preprocess><![CDATA[{% block preprocess %}{% endblock %}]]></preprocess>
+    <preprocess><![CDATA[{% apply replace(unsafe)|raw %}{% block preprocess %}{% endblock %}{% endapply %}]]></preprocess>
 
-    <html><![CDATA[{% block html %}{% endblock %}]]></html>
+    <html><![CDATA[{% apply replace(unsafe)|raw %}{% block html %}{% endblock %}{% endapply %}]]></html>
 
-    <postprocess><![CDATA[{% block postprocess %}{% endblock %}]]></postprocess>
+    <postprocess><![CDATA[{% apply replace(unsafe)|raw %}{% block postprocess %}{% endblock %}{% endapply %}]]></postprocess>
 
 </response>

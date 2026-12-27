@@ -3,7 +3,7 @@
     <div class="{% if multiple %}attachment-container file-container {% endif %}list-group rounded-0">
         {% for path in paths %}
             {% set info = file(path) %}
-            {% set filename = include(template_from_string(column.filename), data|merge({_file: info}), false) %}
+            {% set filename = include(template_from_string("{% autoescape false %}#{column.filename}{% endautoescape %}"), data|merge({_file: info}), false) ~ '' %}
             <div class="attachment-wrapper file-wrapper list-group-item">
                 <a download="{{ filename }}" href="{{ path|file }}" title="{{ info.description }}">
                     {{ filename }}

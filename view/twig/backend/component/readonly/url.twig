@@ -1,6 +1,8 @@
-{% set icon, url = column.useIcon, data[name] %}
+{% set icon, url = column.useIcon, data[name]|default('')|trim %}
 <div class="py-2">
-    {% if url %}
+    {% if url and not (url matches '/^(?!(?:javascript|data|vbscript):)(?:[a-z][a-z\\d+.\\-]*:|[^:\\x00-\\x20]*(?:[\\/?#]|$))/i') %}
+        {{ url }}
+    {% elseif url %}
         {% if icon %}
             <a class="text-reset" href="{{ url }}" target="_blank"><i class="{{ cfg("backend.icon-#{icon}") }}"></i></a>
         {% else %}
