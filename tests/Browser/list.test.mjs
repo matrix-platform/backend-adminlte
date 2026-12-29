@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { content, scenario } from './support/scenario.mjs';
+import { content, scenario } from '../Support/scenario.mjs';
 
 const columns = [
     { column: { i18n: 'backend.username' }, name: 'name', readonly: true, type: 'text' },

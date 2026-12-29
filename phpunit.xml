@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="bootstrap.php"
+<phpunit bootstrap="tests/bootstrap.php"
          cacheResult="false"
          colors="true"
          failOnRisky="true"
          failOnWarning="true">
     <testsuites>
-        <testsuite name="php">
-            <directory>php</directory>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
         </testsuite>
     </testsuites>
 </phpunit>

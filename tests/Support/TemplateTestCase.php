@@ -6,8 +6,6 @@ use DOMDocument;
 use DOMXPath;
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/Renderer.php';
-
 abstract class TemplateTestCase extends TestCase {
 
     /** 每個輸出 HTML 的地方都不該讓這段文字變成元素。 */

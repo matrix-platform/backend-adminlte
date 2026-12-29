@@ -1,13 +1,11 @@
 <?php
 
-namespace BackendAdminlte\Tests;
+namespace BackendAdminlte\Tests\Unit;
 
 use BackendAdminlte\Tests\Support\Renderer;
 use BackendAdminlte\Tests\Support\TemplateTestCase;
 use Throwable;
 use Twig\Sandbox\SecurityError;
-
-require_once __DIR__ . '/support/TemplateTestCase.php';
 
 class ListTemplateTest extends TemplateTestCase {
 

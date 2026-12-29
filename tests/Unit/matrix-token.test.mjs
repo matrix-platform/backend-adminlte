@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { loadBrowser } from './browser.mjs';
+import { loadBrowser } from '../Support/browser.mjs';
 
 function load(protocol, initial = {}) {
     const handlers = [];

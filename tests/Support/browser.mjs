@@ -1,9 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import * as coverage from './coverage.mjs';
 
-export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+if (coverage.enabled) {
+    coverage.collect();
+}
+
+export const root = path.resolve(import.meta.dirname, '../..');
 
 export function createStorage(initial = {}) {
     const data = new Map(Object.entries(initial));

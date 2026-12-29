@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { content, scenario } from './support/scenario.mjs';
+import { content, scenario } from '../Support/scenario.mjs';
 
 const color = { 1: { title: '紅' }, 2: { title: '綠' }, 3: { title: '藍' } };
 

@@ -1,15 +1,17 @@
 <?php
 
-$adminlte = dirname(__DIR__) . '/';
-$core = rtrim(getenv('MATRIX_CORE') ?: dirname($adminlte) . '/core', '/') . '/';
+$core = rtrim(getenv('MATRIX_CORE'), '/') . '/';
 
-if (!is_file("{$core}tests/bootstrap.php")) {
-    fwrite(STDERR, "MATRIX_CORE must point to matrix-platform/core (tried {$core})\n");
-    exit(1);
-}
+define('ADMINLTE_HOME', dirname(__DIR__) . '/');
+define('RESOURCE_FOLDERS', ['backend-adminlte' => ADMINLTE_HOME, 'core' => $core]);
 
-define('ADMINLTE_HOME', $adminlte);
-define('MATRIX_CORE', $core);
-define('RESOURCE_FOLDERS', ['backend-adminlte' => $adminlte, 'core' => $core]);
-
+// 守門元件、錯誤處理與相依套件都由 core 的 bootstrap 載入
 require "{$core}tests/bootstrap.php";
+
+spl_autoload_register(function ($name) {
+    $prefix = 'BackendAdminlte\\Tests\\Support\\';
+
+    if (strncmp($name, $prefix, strlen($prefix)) === 0) {
+        require __DIR__ . '/Support/' . substr($name, strlen($prefix)) . '.php';
+    }
+});

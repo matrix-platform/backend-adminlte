@@ -3,54 +3,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-function findChrome() {
-    if (process.env.CHROME) {
-        return process.env.CHROME;
-    }
-
-    const caches = [path.join(os.homedir(), 'Library/Caches/ms-playwright'), path.join(os.homedir(), '.cache/ms-playwright')];
-    const candidates = [];
-
-    for (const cache of caches) {
-        if (!fs.existsSync(cache)) {
-            continue;
-        }
-
-        const revisions = fs.readdirSync(cache)
-            .filter((name) => name.startsWith('chromium_headless_shell-'))
-            .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
-
-        for (const revision of revisions) {
-            for (const folder of fs.readdirSync(path.join(cache, revision))) {
-                candidates.push(path.join(cache, revision, folder, 'chrome-headless-shell'), path.join(cache, revision, folder, 'headless_shell'));
-            }
-        }
-    }
-
-    candidates.push(
-        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-        '/usr/bin/google-chrome',
-        '/usr/bin/chromium',
-        '/usr/bin/chromium-browser',
-    );
-
-    const found = candidates.find((file) => fs.existsSync(file));
-
-    if (!found) {
-        throw new Error('找不到 Chrome；請在 tests/local.env 設定 CHROME=<執行檔路徑>');
-    }
-
-    return found;
-}
-
 /** 以 DevTools 協定操作的無頭 Chrome，不需要任何 npm 套件。 */
 export class Chrome {
     static async launch() {
         const chrome = new Chrome();
 
         chrome.profile = fs.mkdtempSync(path.join(os.tmpdir(), 'adminlte-chrome-'));
-        chrome.process = spawn(findChrome(), [
+        chrome.process = spawn('chromium', [
             '--headless',
+            '--no-sandbox',
             '--remote-debugging-port=0',
             `--user-data-dir=${chrome.profile}`,
             '--disable-background-networking',

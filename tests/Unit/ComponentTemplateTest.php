@@ -1,11 +1,9 @@
 <?php
 
-namespace BackendAdminlte\Tests;
+namespace BackendAdminlte\Tests\Unit;
 
 use BackendAdminlte\Tests\Support\Renderer;
 use BackendAdminlte\Tests\Support\TemplateTestCase;
-
-require_once __DIR__ . '/support/TemplateTestCase.php';
 
 class ComponentTemplateTest extends TemplateTestCase {
 

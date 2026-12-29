@@ -2,8 +2,7 @@
 
 use BackendAdminlte\Tests\Support\RequestHandlerStub;
 
-require dirname(__DIR__, 2) . '/bootstrap.php';
-require __DIR__ . '/RequestHandlerStub.php';
+require dirname(__DIR__) . '/bootstrap.php';
 
 $input = json_decode(stream_get_contents(STDIN), true);
 $done = false;

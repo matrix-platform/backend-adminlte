@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, test } from 'node:test';
 import { Chrome } from './chrome.mjs';
+import * as coverage from './coverage.mjs';
 import { KEY, Server, render } from './server.mjs';
 
 const TIMEOUT = 5000;
@@ -12,9 +13,7 @@ const INDEX = { max_file_uploads: 5, nodes: {}, post_max_size: 1 << 20, upload_m
 
 let chrome;
 
-before(async () => { chrome = await Chrome.launch(); });
-
-after(async () => { await chrome?.close(); });
+after(async () => { await (await chrome)?.close(); });
 
 export class Page {
     constructor(server) {
@@ -25,7 +24,9 @@ export class Page {
     }
 
     async open(url, { init = '' } = {}) {
-        this.tab = await chrome.attach((method, params) => this.receive(method, params));
+        // 有測試要用才開啟：檔案內沒有符合篩選的測試時，node 不會執行 after
+        chrome ??= Chrome.launch();
+        this.tab = await (await chrome).attach((method, params) => this.receive(method, params));
 
         await Promise.all([
             this.tab.send('Page.enable'),
@@ -38,6 +39,12 @@ export class Page {
                 source: `localStorage.MATRIX_AES ??= ${JSON.stringify(JSON.stringify({ key: KEY.toString('base64') }))};\n${init}`,
             }),
         ]);
+
+        if (coverage.enabled) {
+            await this.tab.send('Profiler.enable');
+            await this.tab.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+        }
+
         await this.tab.send('Page.navigate', { url: this.server.origin + url });
         await this.wait(() => document.readyState === 'complete');
     }
@@ -181,6 +188,10 @@ export class Page {
     }
 
     async close() {
+        if (coverage.enabled && this.tab) {
+            coverage.record((await this.tab.send('Profiler.takePreciseCoverage')).result);
+        }
+
         await this.tab?.close();
         await this.server.close();
         fs.rmSync(this.folder, { force: true, recursive: true });

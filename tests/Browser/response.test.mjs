@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { content, scenario } from './support/scenario.mjs';
+import { content, scenario } from '../Support/scenario.mjs';
 
 const crumbs = (href) => `<h1></h1><ol><li class="breadcrumb-item"><a data-ajax href="${href}">上層</a></li></ol>`;
 

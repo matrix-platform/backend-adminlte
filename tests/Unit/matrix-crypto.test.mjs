@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { createStorage, fromBase64, loadBrowser, publicKeyFetch, toBase64, toPem } from './browser.mjs';
+import { createStorage, fromBase64, loadBrowser, publicKeyFetch, toBase64, toPem } from '../Support/browser.mjs';
 
 const subtle = globalThis.crypto.subtle;
 

@@ -6,8 +6,7 @@
  * [{"template": "backend/list.twig", "controller": {}, "form": {}, "result": {}, "cfg": {"backend.editor": null}}]
  */
 
-require dirname(__DIR__, 2) . '/bootstrap.php';
-require __DIR__ . '/Renderer.php';
+require dirname(__DIR__) . '/bootstrap.php';
 
 use BackendAdminlte\Tests\Support\Renderer;
 

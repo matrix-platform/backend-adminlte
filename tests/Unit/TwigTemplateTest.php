@@ -1,6 +1,6 @@
 <?php
 
-namespace BackendAdminlte\Tests;
+namespace BackendAdminlte\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -237,7 +237,7 @@ class TwigTemplateTest extends TestCase {
 
     public function testPagerRendersBundledListRowsInEveryLanguage() {
         foreach (['tw', 'en', 'cn'] as $language) {
-            $text = (require MATRIX_CORE . "i18n/{$language}/backend.php")['list-rows'];
+            $text = (require RESOURCE_FOLDERS['core'] . "i18n/{$language}/backend.php")['list-rows'];
             $html = self::withI18n('backend.list-rows', $text, fn () => self::renderSlot('backend.list-rows'));
 
             $this->assertStringContainsString('<span data-edit="backend.list-rows">', $html, $language);

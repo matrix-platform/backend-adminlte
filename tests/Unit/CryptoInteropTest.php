@@ -1,12 +1,10 @@
 <?php
 
-namespace BackendAdminlte\Tests;
+namespace BackendAdminlte\Tests\Unit;
 
 use BackendAdminlte\Tests\Support\RequestHandlerStub;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
-
-require_once __DIR__ . '/support/RequestHandlerStub.php';
 
 class CryptoInteropTest extends TestCase {
 
@@ -60,7 +58,7 @@ class CryptoInteropTest extends TestCase {
     }
 
     private static function browser($ops, $storage = null) {
-        $command = [getenv('NODE') ?: 'node', ADMINLTE_HOME . 'tests/js/cli.mjs'];
+        $command = ['node', ADMINLTE_HOME . 'tests/Support/cli.mjs'];
 
         return self::spawn($command, [
             'publicKey' => self::$publicKey,
@@ -70,7 +68,7 @@ class CryptoInteropTest extends TestCase {
     }
 
     private static function request($form, $session = null) {
-        $command = [PHP_BINARY, ADMINLTE_HOME . 'tests/php/support/decrypt.php'];
+        $command = [PHP_BINARY, ADMINLTE_HOME . 'tests/Support/decrypt.php'];
 
         return self::spawn($command, [
             'privateKey' => self::$privateKey,

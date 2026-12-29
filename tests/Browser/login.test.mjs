@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, privateDecrypt } from 'node:crypto';
-import { scenario } from './support/scenario.mjs';
-import { render } from './support/server.mjs';
+import { scenario } from '../Support/scenario.mjs';
+import { render } from '../Support/server.mjs';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 

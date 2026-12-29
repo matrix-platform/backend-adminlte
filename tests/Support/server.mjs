@@ -3,31 +3,17 @@ import { createDecipheriv } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const root = path.resolve(import.meta.dirname, '../..');
 
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 /** 固定的 AES 金鑰，頁面與測試共用，才能解開頁面送出的內容。 */
 export const KEY = Buffer.alloc(32, 7);
 
-function findAdminlte() {
-    const candidates = process.env.ADMINLTE_VENDOR
-        ? [process.env.ADMINLTE_VENDOR]
-        : [path.join(root, 'vendor/almasaeed2010/adminlte'), path.join(root, '../ckl/vendor/almasaeed2010/adminlte')];
-    const found = candidates.find((folder) => fs.existsSync(path.join(folder, 'plugins/jquery/jquery.min.js')));
-
-    if (!found) {
-        throw new Error('找不到 AdminLTE；請在 tests/local.env 設定 ADMINLTE_VENDOR=<almasaeed2010/adminlte 的路徑>');
-    }
-
-    return found;
-}
-
 /** 以真正的 Twig 樣板產生回應，瀏覽器測試才會在樣板與腳本不一致時失敗。 */
 export function render(items) {
-    const { status, stderr, stdout } = spawnSync(process.env.PHP || 'php', [path.join(root, 'tests/php/support/render.php')], {
+    const { status, stderr, stdout } = spawnSync('php', [path.join(root, 'tests/Support/render.php')], {
         encoding: 'utf8',
         input: JSON.stringify([].concat(items)),
         maxBuffer: 1 << 26,
@@ -56,7 +42,7 @@ export class Server {
         this.routes = { overview: '<response><target>.content-wrapper</target><html/><postprocess/></response>', ...routes };
         this.requests = [];
         this.unexpected = [];
-        this.adminlte = findAdminlte();
+        this.adminlte = process.env.ADMINLTE_VENDOR;
     }
 
     async listen() {
