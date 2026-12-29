@@ -370,7 +370,7 @@ const ckeditor = {
     routes: { other: content('') },
 };
 
-scenario('CKEditor：以上層網址為基準，換頁時釋放', one('html', {}, 'x', ckeditor), async (page) => {
+scenario('CKEditor：以網站根目錄為基準，換頁時釋放', one('html', {}, 'x', ckeditor), async (page) => {
     assert.match(await page.run(() => window.config.baseHref), /^http:\/\/127\.0\.0\.1:\d+\/$/);
     await page.run(() => { redirect({ path: 'other' }); });
     await page.request('other');
@@ -379,6 +379,11 @@ scenario('CKEditor：以上層網址為基準，換頁時釋放', one('html', {}
 
 scenario('CKEditor：後台資料夾名稱含連字號', one('html', {}, 'x', { ...ckeditor, folder: 'my-admin' }), async (page) => {
     assert.match(await page.run(() => window.config?.baseHref ?? ''), /^http:\/\/127\.0\.0\.1:\d+\/$/);
+});
+
+scenario('CKEditor：網址含語系時仍以網站根目錄為基準', one('html', {}, 'x', { ...ckeditor, folder: 'en/backend' }), async (page) => {
+    assert.match(await page.run(() => document.baseURI), /\/en\/backend\/$/);
+    assert.match(await page.run(() => window.config.baseHref), /^http:\/\/127\.0\.0\.1:\d+\/$/);
 });
 
 scenario('匯入按鈕：選檔後立即上傳', { routes: { 'product/import': { message: '完成', type: 'message' }, overview: content('<span><input class="d-none" data-ajax="product/import" type="file"><button data-upload></button></span>') } }, async (page) => {

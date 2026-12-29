@@ -76,7 +76,7 @@ export class Server {
         const { pathname, search } = new URL(request.url, this.origin);
 
         if (request.method === 'POST') {
-            await this.post(request, response, pathname.replace(/^\/[^/]+\//, ''), search);
+            await this.post(request, response, pathname.replace(/^\/(en\/)?[^/]+\//, ''), search);
         } else if (pathname in this.pages) {
             response.writeHead(200, { 'Content-Type': `${pathname.endsWith('.js') ? 'text/javascript' : 'text/html'}; charset=utf-8` }).end(this.pages[pathname]);
         } else {

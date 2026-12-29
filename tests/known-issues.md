@@ -36,3 +36,4 @@
 | T-24 | 低 | 路徑樣板帶入含 `&` 的資料時跳脫兩次 | 執行時不跳脫，輸出時才跳脫一次 | `ListTemplateTest::testPathDataIsEscapedOnlyOnce` |
 | T-25 | 低 | 網址含不合法的 `%` 時，換頁沒有反應 | 無法解碼時保留原文 | `navigation.test.mjs`「分頁選單：網址含不合法的百分號…」 |
 | T-26 | 低 | 匯入選到過大的檔案後，再選同一個檔案沒有反應 | 選檔後一律清空欄位 | `form.test.mjs`「匯入按鈕：超過上限…」 |
+| T-27 | 低 | 後台網址含語系（`/en/backend/`）時，CKEditor 的樣式檔 404 | `baseHref` 改用網站的根目錄，由腳本的網址取得 | `form.test.mjs`「CKEditor：網址含語系…」 |

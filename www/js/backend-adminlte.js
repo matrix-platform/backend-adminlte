@@ -648,6 +648,9 @@
         overview: "overview"
     }, $("script:last").data());
 
+    // 網站的根目錄。後台網址可能含語系，不能由目前的網址推算
+    const root = new URL("..", $("script:last").prop("src")).href;
+
     let sortableAttachment = function (ignore, element) {
         if (!$(element).children(".attachment-picker:enabled").length) {
             return;
@@ -916,7 +919,7 @@
 
                 editor.ckeditor({
                     allowedContent: true,
-                    baseHref: new URL("..", document.baseURI).href,
+                    baseHref: root,
                     bodyClass: editor.data("editorClass") || "ckeditor-body",
                     clipboard_handleImages: false,
                     contentsCss: "css/ckeditor.css",
