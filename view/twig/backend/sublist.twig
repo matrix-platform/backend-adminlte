@@ -36,5 +36,5 @@
 {% endblock %}
 
 {% block postprocess %}
-    $(`.sublist[href="#sublist-{{ formId }}"]`).html(`{{ label(controller.menu.i18n) }}({{ result.count }})`);
+    $(`.sublist[href="#sublist-{{ formId }}"]`).html({{ (label(controller.menu.i18n) ~ "(#{result.count})")|json_encode|raw }});
 {% endblock %}

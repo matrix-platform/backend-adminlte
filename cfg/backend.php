@@ -30,6 +30,7 @@ return [
 
     'delete-confirmation' => 'backend/delete-confirmation.twig',
     'deployment-modal' => 'backend/deployment-modal.twig',
+    'entry-confirmation' => 'backend/entry-confirmation.twig',
     'form' => 'backend/form.twig',
     'form-modal' => 'backend/form/modal.twig',
     'history' => 'backend/history.twig',

@@ -101,7 +101,7 @@ export class Server {
             }
         }
 
-        const record = { data: decrypt(form.get('DATA')), files, path: name + search };
+        const record = { data: decrypt(form.get('DATA')), entry: 'matrix-entry' in request.headers, files, path: name + search };
 
         this.requests.push(record);
 

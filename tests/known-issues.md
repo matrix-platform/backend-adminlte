@@ -37,3 +37,5 @@
 | T-25 | 低 | 網址含不合法的 `%` 時，換頁沒有反應 | 無法解碼時保留原文 | `navigation.test.mjs`「分頁選單：網址含不合法的百分號…」 |
 | T-26 | 低 | 匯入選到過大的檔案後，再選同一個檔案沒有反應 | 選檔後一律清空欄位 | `form.test.mjs`「匯入按鈕：超過上限…」 |
 | T-27 | 低 | 後台網址含語系（`/en/backend/`）時，CKEditor 的樣式檔 404 | `baseHref` 改用網站的根目錄，由腳本的網址取得 | `form.test.mjs`「CKEditor：網址含語系…」 |
+| T-28 | 高 | 管理者點別人給的連結，後台首次載入時直接執行網址指向的動作 | 首次開啟網址的請求帶 `Matrix-Entry`，由 core 決定照常開啟、先詢問（`entry-confirmation.twig`）或不執行；拒絕與取消後網址與歷史都回到首頁；伺服器以 `location` 指示的換頁不加標記 | `navigation.test.mjs`「由網址開啟：…」各項 |
+| T-29 | 中 | 子清單的標題放在 JS 的反引號字串內，標籤內容含 `${…}` 時會被當成程式執行 | 改以 `json_encode` 輸出 | `ListTemplateTest::testSublistTitleCannotRunScripts` |

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { content, scenario } from '../Support/scenario.mjs';
+import { render } from '../Support/server.mjs';
 
 const crumbs = '<ol><li class="breadcrumb-item" data-menu="order"><a data-ajax href="order">訂單</a></li></ol>';
 
@@ -9,7 +10,7 @@ const pages = {
     overview: content('<h1>首頁</h1><a data-ajax id="order" href="order">訂單</a>'),
 };
 
-const title = (page, text) => page.wait((expected) => $('.content-wrapper h1').text() === expected, text);
+const title = (page, text) => page.wait((expected) => window.$ && $('.content-wrapper h1').text() === expected, text);
 
 const location = (page) => page.run(() => window.location.pathname + window.location.search);
 
@@ -25,6 +26,113 @@ scenario('首次載入：網址帶有路徑與參數時載入該頁', { index: {
 
     assert.equal((await page.request('order?p=2')).path, 'order?p=2');
     assert.equal(await location(page), '/backend/order?p=2');
+});
+
+const entered = (page) => page.server.requests.map(({ entry, path }) => [path, entry]);
+
+const opened = { index: { controller: { args: ['order'] } }, routes: pages };
+
+scenario('由網址開啟：第一次載入加上標記，之後的操作沒有', opened, async (page) => {
+    await title(page, '清單');
+    await page.click('#detail');
+    await title(page, '明細');
+
+    assert.deepEqual(entered(page), [['order', true], ['order/7', false]]);
+});
+
+scenario('由網址開啟：回到該頁時仍帶標記，不會略過確認', { ...opened }, async (page) => {
+    await title(page, '清單');
+    await page.click('#detail');
+    await title(page, '明細');
+    await page.run(() => { history.back(); });
+    await title(page, '清單');
+
+    assert.deepEqual(entered(page).at(-1), ['order', true]);
+    assert.equal(await page.run(() => history.state.entry), true);
+});
+
+scenario('由網址開啟：沒有路徑時不加標記', { routes: pages }, async (page) => {
+    await title(page, '首頁');
+
+    assert.deepEqual(entered(page), [['overview', false]]);
+});
+
+scenario('由網址開啟：伺服器拒絕時回首頁，網址與歷史不留下原來的路徑', {
+    index: { controller: { args: ['member', 'delete', '7'] } },
+    routes: { ...pages, 'member/delete/7': { message: '不能直接開啟', type: 'home' } },
+    url: '/backend/?confirm=1',
+}, async (page) => {
+    await title(page, '首頁');
+
+    assert.deepEqual(entered(page), [['member/delete/7?confirm=1', true], ['overview', false]]);
+    assert.equal(await location(page), '/backend/');
+    assert.deepEqual(await page.run(() => history.state), { path: '' });
+    assert.deepEqual(await page.toasts(), ['不能直接開啟']);
+});
+
+const confirmation = {
+    index: { controller: { args: ['checkout', 'submit'] } },
+    routes: { overview: pages.overview },
+    templates: { 'checkout/submit': { controller: { path: '/backend/checkout/submit' }, result: { title: '結帳' }, template: 'backend/entry-confirmation.twig' } },
+    url: '/backend/?year=2026',
+};
+
+/** 帶標記時顯示確認視窗，沒有標記就是執行。 */
+const guarded = (page) => {
+    const ask = page.server.routes['checkout/submit'];
+
+    page.server.routes['checkout/submit'] = ({ entry }) => (entry ? ask : content('<h1>已執行</h1>'));
+};
+
+scenario('由網址開啟：自訂功能按繼續才執行，參數保留', confirmation, async (page) => {
+    guarded(page);
+    await page.wait(() => $('.confirmation-wrapper .modal.show').length === 1);
+    assert.equal(await page.run(() => $('.confirmation-wrapper .modal-body').text().includes('結帳')), true);
+    assert.equal(await page.run(() => $('.confirmation-wrapper .modal-body').text().includes('checkout/submit')), true);
+    assert.deepEqual(entered(page), [['checkout/submit?year=2026', true]]);
+
+    await page.click('.confirmation-wrapper [data-submit]');
+    await title(page, '已執行');
+    await page.modals(0);
+
+    assert.deepEqual(entered(page).slice(1), [['checkout/submit?year=2026', false]]);
+    assert.equal(await location(page), '/backend/checkout/submit?year=2026');
+});
+
+/** 網址對應的頁面，各自帶著自己的路徑。 */
+const documents = (args) => render([{ cfg: { 'backend.editor': null }, controller: { args }, result: { max_file_uploads: 5, nodes: {}, post_max_size: 1 << 20, upload_max_filesize: 1 << 16 }, template: 'backend/index.twig' }])[0];
+
+scenario('由網址開啟：操作後由伺服器指示前往的頁面不加標記，只放行該網址一次', {
+    pages: { '/backend/stock/list': documents(['stock', 'list']) },
+    routes: { ...pages, 'stock/list': content('<h1>庫存</h1>'), 'stock/submit': { path: 'stock/list?id=1', type: 'location' } },
+}, async (page) => {
+    await page.run(() => { perform('stock/submit', {}); });
+    await title(page, '庫存');
+    assert.deepEqual(entered(page).at(-1), ['stock/list?id=1', false]);
+
+    // 之後再由連結開啟同一個網址
+    const count = page.server.requests.length;
+
+    await page.tab.send('Page.navigate', { url: `${page.server.origin}/backend/stock/list?id=1&again=1` });
+    await page.until(() => page.server.requests.length > count, () => '沒有重新載入');
+    await title(page, '庫存');
+    assert.deepEqual(entered(page).at(-1), ['stock/list?id=1&again=1', true]);
+
+    await page.tab.send('Page.navigate', { url: `${page.server.origin}/backend/stock/list?id=1` });
+    await page.until(() => page.server.requests.length > count + 1, () => '沒有重新載入');
+    await title(page, '庫存');
+    assert.deepEqual(entered(page).at(-1), ['stock/list?id=1', true]);
+});
+
+scenario('由網址開啟：取消時回首頁，不執行', confirmation, async (page) => {
+    await page.wait(() => $('.confirmation-wrapper .modal.show').length === 1);
+    await page.click('.confirmation-wrapper .modal-footer [data-dismiss]');
+    await title(page, '首頁');
+    await page.modals(0);
+
+    assert.deepEqual(entered(page), [['checkout/submit?year=2026', true], ['overview', false]]);
+    assert.equal(await location(page), '/backend/');
+    assert.equal(await page.run(() => $('.confirmation-wrapper').length), 0);
 });
 
 scenario('換頁：網址跟著改變，回到來源頁時使用瀏覽器的上一頁', { routes: pages }, async (page) => {

@@ -317,4 +317,19 @@ class ListTemplateTest extends TemplateTestCase {
         $this->assertSame('"><img src=x>', $path('"><img src=x>'));
     }
 
+    public function testSublistTitleCannotRunScripts() {
+        $original = i18n('backend.title');
+
+        set_i18n('backend.title', '標題${alert(1)}`+alert(2)+`');
+
+        try {
+            $response = $this->page('sublist', ['count' => 3, 'path' => 'order/7/item']);
+        } finally {
+            set_i18n('backend.title', $original);
+        }
+
+        $this->assertStringNotContainsString('`標題', $response['postprocess']);
+        $this->assertStringContainsString(json_encode('標題${alert(1)}`+alert(2)+`</span>(3)'), str_replace('"<span data-edit=\"backend.title\">', '"', $response['postprocess']));
+    }
+
 }

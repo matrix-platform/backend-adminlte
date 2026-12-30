@@ -104,6 +104,6 @@ export class Chrome {
         this.socket.close();
         this.process.kill();
         await exited;
-        fs.rmSync(this.profile, { force: true, maxRetries: 5, recursive: true, retryDelay: 100 });
+        // 設定檔目錄隨容器一起刪除：子行程可能還在寫入，在這裡刪會失敗
     }
 }

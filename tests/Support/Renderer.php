@@ -48,6 +48,7 @@ class Renderer {
             public $conditions;
             public $menu;
             public $node;
+            public $path;
             public $response;
             public $user;
 
@@ -56,6 +57,7 @@ class Renderer {
                 $this->conditions = $values['conditions'] ?? [];
                 $this->menu = $values['menu'] ?? ['i18n' => 'backend.title'];
                 $this->node = $values['node'] ?? 'product';
+                $this->path = $values['path'] ?? '/backend/product';
                 $this->user = $values['user'] ?? ['username' => 'tester'];
 
                 $this->response = new class() {

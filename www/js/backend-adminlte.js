@@ -354,6 +354,9 @@
     let perform = async function (path, parameters, options = {}) {
         let form = options.form || new FormData();
 
+        // 由網址開啟的頁面，伺服器據此決定照常開啟、先詢問或不執行
+        let headers = history.state && history.state.entry && history.state.path === path ? {"Matrix-Entry": "1"} : {};
+
         if (!$.isPlainObject(parameters)) {
             parameters = serialize(parameters);
 
@@ -409,6 +412,7 @@
             contentType: false,
             data: form,
             error,
+            headers,
             processData: false,
             success(data) {
                 success(data, parameters);
@@ -452,12 +456,18 @@
                 }
             });
             break;
+        case "home":
+            toastr.info(response.message);
+            redirect({path: ""}, true);
+            break;
         case "insert-images":
             $.each(response.paths, function (ignore, path) {
                 $(response.target).summernote("insertImage", path);
             });
             break;
         case "location":
+            // 伺服器指示的換頁不是外來的連結，載入時不必再詢問
+            sessionStorage.TRUSTED_ENTRY = new URL(response.path, document.baseURI).href;
             location.href = response.path;
             break;
         case "message":
@@ -529,7 +539,8 @@
 
     let redirect = function (state, replace, parameters) {
         if (replace) {
-            history.replaceState(state, "", state.path);
+            // 空字串會被當成網址不變
+            history.replaceState(state, "", state.path || ".");
         } else {
             state.referer = history.state.path;
 
@@ -1201,10 +1212,20 @@
             window.CKEDITOR.dtd.$removeEmpty.i = 0;
         }
 
+        let trusted = sessionStorage.TRUSTED_ENTRY === location.href;
+
+        sessionStorage.removeItem("TRUSTED_ENTRY");
+
         if (history.state) {
             perform(history.state.path, {});
         } else {
-            redirect({path: settings.path + location.search}, true);
+            let state = {path: settings.path + location.search};
+
+            if (settings.path !== "" && !trusted) {
+                state.entry = true;
+            }
+
+            redirect(state, true);
         }
     });
 
